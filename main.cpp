@@ -1,267 +1,344 @@
-
 #include <iostream>
 #include <string>
 using namespace std;
 
-// ==========================================
-// 1. Stack Implementation
-// ==========================================
-
-class Stack
+struct Node
 {
-private:
-    static const int MAX_SIZE = 100;
-    int top;
-    string arr[MAX_SIZE];
-
-public:
-    Stack()
-    {
-        top = -1;
-    }
-
-    void push(string value)
-    {
-        if (isFull())
-        {
-            return;
-        }
-        ++top;
-        arr[top] = value;
-    }
-    string pop()
-    {
-        if (isEmpty())
-        {
-            return "";
-        }
-        string value = arr[top];
-        top--;
-        return value;
-    }
-    string peek()
-    {
-        if (isEmpty())
-        {
-            return "";
-        }
-        return arr[top];
-    }
-
-    bool isEmpty()
-    {
-        return top == -1;
-    }
-    bool isFull()
-    {
-        return top == MAX_SIZE - 1;
-    }
+    string title;
+    string artist;
+    Node *next;
+    Node *prev;
 };
 
-// ==========================================
-// 2. Singly Linked List Implementation
-// ==========================================
-
-class LinkedList
+class DoublyLinkedList
 {
 private:
-    struct Node
-    {
-        string data;
-        Node *next;
-    };
-
     Node *head;
     Node *tail;
+    int size;
 
 public:
-    LinkedList()
+    DoublyLinkedList()
     {
-        head = NULL;
-        tail = NULL;
+        tail = head = nullptr;
+        size = 0;
     }
-    ~LinkedList()
+
+    ~DoublyLinkedList()
     {
         clear();
     }
 
-    void insertAtEnd(string value)
+    void addSong(string title, string artist)
     {
         Node *newnode = new Node;
-        newnode->data = value;
-        newnode->next = NULL;
+        newnode->title = title;
+        newnode->artist = artist;
+        newnode->next = nullptr;
+        newnode->prev = nullptr;
 
-        if (head == NULL)
+        if (head == nullptr)
         {
-            head = newnode;
-            tail = newnode;
+            head = tail = newnode;
         }
         else
         {
             tail->next = newnode;
+            newnode->prev = tail;
             tail = newnode;
         }
+        size++;
     }
-    bool search(string value)
+    bool insertSong(int position, string title, string artist)
     {
-        Node *temp = head;
-
-        while (temp != NULL)
+        if (position < 1 || position > size + 1)
         {
-            if (temp->data == value)
+            return false;
+        }
+
+        if (position == size + 1)
+        {
+            addSong(title, artist);
+            return true;
+        }
+
+        Node *newNode = new Node;
+        newNode->title = title;
+        newNode->artist = artist;
+        newNode->next = nullptr;
+        newNode->prev = nullptr;
+
+        if (position == 1)
+        {
+            newNode->next = head;
+
+            if (head != nullptr)
             {
-                return true;
+                head->prev = newNode;
             }
-            temp = temp->next;
-        }
-        return false;
-    }
-    void display()
-    {
-        Node *temp = head;
+            else
+            {
+                tail = newNode;
+            }
 
-        while (temp != NULL)
-        {
-            cout << temp->data << endl;
-            temp = temp->next;
+            head = newNode;
+            size++;
+            return true;
         }
-    
+
+        Node *current = head;
+        for (int i = 1; i < position; i++)
+        {
+            current = current->next;
+        }
+
+        Node *previous = current->prev;
+
+        newNode->next = current;
+        newNode->prev = previous;
+        previous->next = newNode;
+        current->prev = newNode;
+
+        size++;
+        return true;
     }
+
+    bool removeSong(string title)
+    {
+        Node *current = findSong(title);
+
+        if (current == nullptr)
+        {
+            return false;
+        }
+
+        if (current->prev != nullptr)
+        {
+            current->prev->next = current->next;
+        }
+        else
+        {
+            head = current->next;
+        }
+
+        if (current->next != nullptr)
+        {
+            current->next->prev = current->prev;
+        }
+        else
+        {
+            tail = current->prev;
+        }
+
+        delete current;
+        size--;
+
+        if (size == 0)
+        {
+            head = nullptr;
+            tail = nullptr;
+        }
+
+        return true;
+    }
+
+    bool searchSong(string title)
+    {
+        return findSong(title) != nullptr;
+    }
+
+    Node *findSong(string title)
+    {
+        Node *current = head;
+
+        while (current != nullptr)
+        {
+            if (current->title == title)
+            {
+                return current;
+            }
+
+            current = current->next;
+        }
+
+        return nullptr;
+    }
+
+    Node *getHead()
+    {
+        return head;
+    }
+
+    void displayForward()
+    {
+        Node *current = head;
+
+        while (current != nullptr)
+        {
+            cout << current->title << " - " << current->artist << endl;
+            current = current->next;
+        }
+    }
+    void displayBackward()
+    {
+        Node *current = tail;
+
+        while (current != nullptr)
+        {
+            cout << current->title << " - " << current->artist << endl;
+            current = current->prev;
+        }
+    }
+
     void clear()
     {
-        Node *temp = head;
+        Node *current = head;
 
-        while (temp != NULL)
+        while (current != nullptr)
         {
-            Node *nextNode = temp->next;
-
-            delete temp;
-
-            temp = nextNode;
+            Node *nextNode = current->next;
+            delete current;
+            current = nextNode;
         }
 
-        head = NULL;
-        tail = NULL;
+        head = nullptr;
+        tail = nullptr;
+        size = 0;
     }
 };
 
-// ==========================================
-// 3. Browser Navigation System
-// ==========================================
-
-class Browser
+class MusicPlaylist
 {
 private:
-    Stack backstack;
-    Stack forwardStack;
-    LinkedList history;
-    string currentpage;
+    DoublyLinkedList songs;
+    Node *currentSong;
 
 public:
-    Browser()
+    MusicPlaylist()
     {
-        currentpage = "";
+        currentSong = nullptr;
     }
 
-    void visitPage(string url)
+    void addSong(string title, string artist)
     {
-        if (currentpage != "")
-        {
-            backstack.push(currentpage);
-        }
+        songs.addSong(title, artist);
 
-         currentpage=url;
-
-        while (!forwardStack.isEmpty())
+        if (currentSong == nullptr)
         {
-            forwardStack.pop();
-        }
-
-        history.insertAtEnd(url);
-    }
-    void goBack()
-    {
-        if (backstack.isEmpty())
-        {
-            return;
-        }
-        else
-        {
-            forwardStack.push(currentpage);
-            currentpage = backstack.pop();
-        }
-    }
-    void goForward()
-    {
-        if (forwardStack.isEmpty())
-        {
-            return;
-        }
-        else
-        {
-            backstack.push(currentpage);
-            currentpage = forwardStack.pop();
+            currentSong = songs.getHead();
         }
     }
 
-    string getCurrentPage()
+    bool insertSong(int position, string title, string artist)
     {
-        return currentpage;
-    }
-
-    void displayHistory()
-    {
-        history.display();
-    }
-   
-    bool searchHistory(string url)
-    {
-        return history.search(url);
-    }
-
-    void clearHistory()
-    {
-        history.clear();
-
-        while (!backstack.isEmpty())
+        if (!songs.insertSong(position, title, artist))
         {
-            backstack.pop();
+            return false;
         }
 
-        while (!forwardStack.isEmpty())
+        if (currentSong == nullptr)
         {
-            forwardStack.pop();
+            currentSong = songs.getHead();
         }
 
-        currentpage = "";
+        return true;
+    }
+
+    bool removeSong(string title)
+    {
+        Node *nodeToRemove = songs.findSong(title);
+
+        if (nodeToRemove == nullptr)
+        {
+            return false;
+        }
+
+        if (nodeToRemove == currentSong)
+        {
+            if (currentSong->next != nullptr)
+            {
+                currentSong = currentSong->next;
+            }
+            else
+            {
+                currentSong = currentSong->prev;
+            }
+        }
+
+        songs.removeSong(title);
+        return true;
+    }
+
+    void playNext()
+    {
+        if (currentSong != nullptr && currentSong->next != nullptr)
+        {
+            currentSong = currentSong->next;
+        }
+    }
+
+    void playPrevious()
+    {
+        if (currentSong != nullptr && currentSong->prev != nullptr)
+        {
+            currentSong = currentSong->prev;
+        }
+    }
+
+    string getCurrentSong()
+    {
+        if (currentSong == nullptr)
+        {
+            return "";
+        }
+
+        return currentSong->title;
+    }
+
+    void displayPlaylist()
+    {
+        songs.displayForward();
+    }
+
+    void displayPlaylistReverse()
+    {
+        songs.displayBackward();
+    }
+
+    bool searchSong(string title)
+    {
+        return songs.searchSong(title);
+    }
+
+    void clearPlaylist()
+    {
+        songs.clear();
+        currentSong = nullptr;
     }
 };
-
-// ==========================================
-// Main Function
-// ==========================================
 
 #ifndef UNIT_TEST
 int main()
 {
+    MusicPlaylist playlist;
 
-    Browser browser;
+    playlist.addSong("Song A", "Artist A");
+    playlist.addSong("Song B", "Artist B");
+    playlist.addSong("Song C", "Artist C");
 
-    browser.visitPage("google.com");
-    browser.visitPage("youtube.com");
-    browser.visitPage("github.com");
+    cout << "Forward Playlist:" << endl;
+    playlist.displayPlaylist();
 
-    browser.goBack();
-    browser.goBack();
+    cout << "\nCurrent Song: " << playlist.getCurrentSong() << endl;
 
-    browser.visitPage("stackoverflow.com");
-   
-    cout << "Current Page: " << browser.getCurrentPage() << endl;
+    playlist.playNext();
+    cout << "After playNext(): " << playlist.getCurrentSong() << endl;
 
-    cout << "Browsing History: ";
-    browser.displayHistory();
+    playlist.playPrevious();
+    cout << "After playPrevious(): " << playlist.getCurrentSong() << endl;
 
-    cout << "Search Google: " << browser.searchHistory("google.com") << endl;
+    cout << "\nReverse Playlist:" << endl;
+    playlist.displayPlaylistReverse();
 
     return 0;
 }
